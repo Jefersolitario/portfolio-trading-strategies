@@ -41,6 +41,8 @@ trigger = [
     "Sunday 19:00 New York: signal = the token's move since Friday's close, minus beta times the Nasdaq-100 contract's move.",
     "If the signal is 1% or more either way: trade 1,000 USD against it (sell the token if it is above, buy if below), with the opposite position in the Nasdaq-100 contract.",
     "Close both at 22:00 New York.",
+    "A contract is skipped when its Friday closing hour has fewer than 20 trades, or when its Sunday price is more than 40% from Friday's (a suspected split).",
+    "The weekend is published only if at least 90% of contracts have order books at both 19:00 and 22:00.",
 ]
 inputs = "Hyperliquid order books recorded every Sunday (86 stock contracts, 2 index contracts), and the venue's own hourly prices for Friday's close and the 60-day hedge ratios."
 runs = "Every Sunday: the recorder runs 17:00 to 22:30 New York, then the same job works the weekend out and publishes it. One row a week."
