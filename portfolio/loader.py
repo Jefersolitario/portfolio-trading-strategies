@@ -103,6 +103,19 @@ def load_config(path: str | pathlib.Path) -> list[dict]:
     return cfg.get("source", [])
 
 
+def load_portfolio(path: str | pathlib.Path) -> dict[str, float] | None:
+    """The [portfolio] table of strategies.toml: `initial_capital` and `max_drawdown` (a share between 0 and 1).
+    None when the file has no such table; an error when a value makes no sense, so a typo is not shown as a figure."""
+    with open(path, "rb") as f:
+        settings = tomllib.load(f).get("portfolio")
+    if settings is None:
+        return None
+    capital, fall = float(settings.get("initial_capital", 0)), float(settings.get("max_drawdown", 0))
+    if capital <= 0 or not 0 < fall < 1:
+        raise ValueError(f"[portfolio] needs initial_capital above 0 and max_drawdown between 0 and 1, got {capital} and {fall}")
+    return {"initial_capital": capital, "max_drawdown": fall}
+
+
 def load_all(config_path: str | pathlib.Path, gcs_token=None) -> Portfolio:
     out = Portfolio(daily=pl.DataFrame(schema=LONG_SCHEMA))
     frames, summaries = [], []
