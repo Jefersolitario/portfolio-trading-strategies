@@ -132,10 +132,14 @@ def test_chart_builds_with_monitor_lines_and_without_a_portfolio():
     cm = charts.colour_map(names)
     port = pl.DataFrame({"date": [D0, D0 + dt.timedelta(days=1)], "strategy_id": ["a", "a"], "strategy": ["A", "A"], "cum_pnl": [1.0, 2.0]})
     mon = pl.DataFrame({"date": [D0, D0 + dt.timedelta(days=1)], "strategy_id": ["b", "b"], "strategy": ["B", "B"], "cum_pnl": [3.0, 1.0]})
-    spec = charts.stacked_cumulative(port, cm, monitors=mon).to_dict()
-    assert len(spec["layer"]) == 4                            # area, zero line, total, dashed monitor line
-    last = charts.stacked_cumulative(None, cm, monitors=mon).to_dict()["layer"][-1]["mark"]
-    assert last["strokeDash"] == [6, 4] and last["point"]     # a two-day record is drawn with visible points
+    spec = charts.stacked_cumulative(port, cm).to_dict()
+    assert [layer["mark"]["type"] for layer in spec["layer"]] == ["area", "rule", "line"]      # stacked areas, zero line, total
+    lines = charts.monitor_lines(mon, cm).to_dict()["layer"][-1]["mark"]
+    assert lines["type"] == "line" and lines["point"]         # a two-day record is drawn with visible points
+    legend = charts.legend_html(charts.monitor_colours(mon, cm))
+    assert "B" in legend and cm["B"] in legend and "A" not in legend.replace("Arial", "")
+    assert "Portfolio total" in charts.legend_html({"A": cm["A"]}, total=True)
+    assert "&lt;b&gt;" in charts.legend_html({"<b>": "#000"})  # names come from other repositories: never trusted as HTML
 
 
 def test_paper_and_backtest_live_in_separate_tabs(tmp_path, monkeypatch):
