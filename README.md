@@ -123,3 +123,8 @@ client_email = "..."
 pip install pytest
 python -m pytest -q
 ```
+
+## Research
+
+- [Strategy and portfolio risk caps](docs/risk-caps.md) (12 Dec 2026): every cap as a formula of the portfolio's
+  capital and largest fall allowed, worked out for 10,000 USD and 30%. Not enforced by code yet.
