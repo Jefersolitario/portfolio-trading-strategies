@@ -13,3 +13,7 @@ root = "https://raw.githubusercontent.com/Jefersolitario/All-In-tracker/main/res
 [[source]]
 name = "tokenized-stocks-arbitrage"
 root = "https://raw.githubusercontent.com/Jefersolitario/tokenized-stocks-arbitrage/main/dashboard"
+
+[[source]]
+name = "butcoin_etf_flow"
+root = "https://raw.githubusercontent.com/Jefersolitario/butcoin_etf_flow/main/results"
