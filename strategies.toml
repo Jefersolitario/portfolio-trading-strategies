@@ -1,19 +1,60 @@
 # One [[source]] per strategy repository. `root` is where that repository publishes the results contract:
 # an https URL, a gs:// prefix (needs gcsfs and a [gcp_service_account] secret) or a local folder.
 # Adding a strategy to the dashboard = adding a source here. Strategy ids must be unique across sources.
+# The other fields are what the Docs tab shows: keep them short and change them when the rule or the schedule changes.
 
 [[source]]
 name = "fear-greed-strategy"
 root = "https://raw.githubusercontent.com/Jefersolitario/fear-greed-strategy/main/results"
+repo = "https://github.com/Jefersolitario/fear-greed-strategy"
+title = "Bitcoin fear and greed"
+what = "Buys Bitcoin when the market is in extreme fear and sells everything in extreme greed."
+trigger = [
+    "Buy 1,000 USD of Bitcoin at the UTC close of every day the Fear and Greed index is at or below the threshold.",
+    "Sell the whole position at the UTC close of the first day the index is at or above 80.",
+    "Portfolio rule: CoinMarketCap's index, threshold 10, read one day late. Monitoring rules: Alternative.me's index, thresholds 10 and 15.",
+]
+inputs = "CoinMarketCap Fear and Greed index, Alternative.me Crypto Fear & Greed index, Bitcoin daily close (Coinbase)."
+runs = "Every day at 00:37 UTC, with a catch-up at 06:37 UTC."
 
 [[source]]
 name = "all-in-tracker"
 root = "https://raw.githubusercontent.com/Jefersolitario/All-In-tracker/main/results"
+repo = "https://github.com/Jefersolitario/All-In-tracker"
+title = "All-In podcast calls"
+what = "Copies the investment calls made on the All-In podcast into one 10,000 USD portfolio."
+trigger = [
+    "Buy a call at the close of the first US session after its episode is published, or after the call enters the ledger if that is later.",
+    "Sell at the close one calendar year later. The money is shared equally by the calls still open.",
+    "24/7 variant: a new call is bought on a venue that trades around the clock (Hyperliquid stock contracts, Binance for crypto) at the first hourly open after it is recorded.",
+]
+inputs = "The ledger of calls (screened from each new episode), daily prices with dividends (Yahoo Finance), hourly venue prices for the 24/7 variant."
+runs = "Paper book: Tuesday to Saturday at 01:07 UTC, with a catch-up at 07:07 UTC. New episodes are checked every 4 hours."
 
 [[source]]
 name = "tokenized-stocks-arbitrage"
 root = "https://raw.githubusercontent.com/Jefersolitario/tokenized-stocks-arbitrage/main/dashboard"
+repo = "https://github.com/Jefersolitario/tokenized-stocks-arbitrage"
+title = "Tokenized stocks: Sunday-evening fade"
+what = "Bets that part of a stock token's weekend move on Hyperliquid reverses on Sunday evening, when stock trading reopens."
+trigger = [
+    "Sunday 19:00 New York: signal = the token's move since Friday's close, minus beta times the Nasdaq-100 contract's move.",
+    "If the signal is 1% or more either way: trade 1,000 USD against it (sell the token if it is above, buy if below), with the opposite position in the Nasdaq-100 contract.",
+    "Close both at 22:00 New York.",
+]
+inputs = "Hyperliquid order books recorded every Sunday (86 stock contracts, 2 index contracts), Friday's official closes and 60-day hedge ratios from daily stock prices."
+runs = "Recorder: every Sunday 17:00 to 22:30 New York. Each weekend is worked out by hand afterwards, so there is one row a week."
 
 [[source]]
 name = "butcoin_etf_flow"
 root = "https://raw.githubusercontent.com/Jefersolitario/butcoin_etf_flow/main/results"
+repo = "https://github.com/Jefersolitario/butcoin_etf_flow"
+title = "Bitcoin ETF flows"
+what = "Follows the money going into or out of the US spot Bitcoin ETFs."
+trigger = [
+    "Once per US session, from 09:30 New York the next day: hold 1,000 USD of Bitcoin, long if the flow is positive, short if it is negative.",
+    "Last session: the sign of that session's net flow. 5-day sum: the sign of the last five sessions' total.",
+    "A trade happens only when the side changes.",
+]
+inputs = "Daily net flow of the US spot Bitcoin ETFs (TFTC's Bitcoin ETF tracker), Bitcoin price at the minute of the decision (Bitstamp, else Coinbase)."
+runs = "Five times a day: 13:40, 14:40, 17:40, 21:40 and 00:25 UTC."

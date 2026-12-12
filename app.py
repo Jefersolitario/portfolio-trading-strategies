@@ -1,8 +1,9 @@
 """Portfolio dashboard for trading strategies that publish the daily-PnL results contract.
 
-Two tabs that never mix:
+Tabs that never mix:
 - Paper trading: the record since go-live (a "Live trading" tab appears when a strategy publishes live days).
 - Backtest: hindsight, kept apart from the record.
+- Docs: what each strategy does, its trigger, its inputs and how often it runs, as written in strategies.toml.
 
     streamlit run app.py
 """
@@ -207,6 +208,25 @@ def backtest_summary() -> None:
     st.caption("As published by each strategy for its full backtest period. These figures do not change with the date range.")
 
 
+def docs_view(sources: list[dict]) -> None:
+    """One card per strategy repository, from the fields of its [[source]] block in strategies.toml."""
+    st.caption("What each strategy does, what it reads and how often it runs. Paper trading only: no orders are sent. "
+               "The jobs are scheduled on GitHub, which often starts them hours late.")
+    for src in sources:
+        shown = [f"{names[s]} ({'monitoring' if roles[s] == 'monitor' else 'portfolio'})" for s in all_ids if data.manifests[s].get("source") == src["name"]]
+        with st.container(border=True):
+            st.subheader(src.get("title", src["name"]))
+            st.write(src.get("what", "No description yet."))
+            if src.get("trigger"):
+                st.markdown("**Trigger**\n" + "\n".join(f"- {line}" for line in src["trigger"]))
+            for label, key in (("Input data", "inputs"), ("Runs", "runs")):
+                if src.get(key):
+                    st.markdown(f"**{label}:** {src[key]}")
+            st.markdown("**On this dashboard:** " + (", ".join(shown) if shown else "nothing loaded"))
+            if src.get("repo"):
+                st.markdown(f"**Repository:** [{src['repo'].removeprefix('https://github.com/')}]({src['repo']})")
+
+
 data = load(CONFIG)
 daily = data.daily
 st.title("Trading strategies")
@@ -236,16 +256,18 @@ with st.sidebar:
         load.clear()
         st.rerun()
 
-# Paper trading first: it is the record. A live tab appears once any strategy publishes live days. Backtest is last.
+# Paper trading first: it is the record. A live tab appears once any strategy publishes live days. Then Backtest, then Docs.
 records = [(label, m) for label, m in RECORDS.items() if m == "paper" or (daily["mode"] == m).any()]
-tabs = st.tabs([label for label, _ in records] + ["Backtest"])
+tabs = st.tabs([label for label, _ in records] + ["Backtest", "Docs"])
 for tab, (label, m) in zip(tabs, records):
     with tab:
         record_view(m, label)
-with tabs[-1]:
+with tabs[-2]:
     st.caption("Hindsight. Nothing in this tab is part of the paper or live record.")
     record_view("backtest", "Backtest")
     backtest_summary()
+with tabs[-1]:
+    docs_view(loader.load_config(CONFIG))
 
 with st.expander("Sources and data freshness"):
     for src in data.sources:
