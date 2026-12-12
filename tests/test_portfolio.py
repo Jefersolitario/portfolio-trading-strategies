@@ -153,8 +153,8 @@ def test_paper_and_backtest_live_in_separate_tabs(tmp_path, monkeypatch):
     monkeypatch.setenv("PORTFOLIO_CONFIG", str(cfg))
     at = AppTest.from_file(str(pathlib.Path(__file__).resolve().parents[1] / "app.py"), default_timeout=30).run()
     assert not at.exception
-    assert [tab.label for tab in at.tabs] == ["Paper trading", "Backtest"]
-    paper, backtest = at.tabs
+    assert [tab.label for tab in at.tabs] == ["Paper trading", "Backtest", "Docs"]
+    paper, backtest, _docs = at.tabs
     assert paper.metric[0].value == "$10"                     # paper days only, not the +400 of history
     assert paper.metric[1].value == "–" and paper.metric[2].value == "–"   # five days: no Sharpe or Sortino yet
     assert paper.metric[3].value == "-$1"
@@ -176,7 +176,7 @@ def test_before_the_first_paper_day_the_page_says_so_and_still_shows_the_backtes
     monkeypatch.setenv("PORTFOLIO_CONFIG", str(cfg))
     at = AppTest.from_file(str(pathlib.Path(__file__).resolve().parents[1] / "app.py"), default_timeout=30).run()
     assert not at.exception
-    paper, backtest = at.tabs
+    paper, backtest, _docs = at.tabs
     assert len(paper.metric) == 0 and any("No paper trading days" in i.value for i in paper.info)
     assert backtest.metric[0].value == "$6" and len(backtest.dataframe) == 2
 
@@ -261,3 +261,28 @@ def test_ratios_wait_for_enough_days_of_the_series_they_are_computed_from(tmp_pa
     table = paper.dataframe[0].value.set_index("Strategy")
     assert table.loc["WATCH", "Sharpe"] == pytest.approx(metrics.stats(watch, 365)["sharpe"])
     assert table.loc["YOUNG", "Sharpe"] != table.loc["YOUNG", "Sharpe"]            # blank: three days are not enough
+
+
+def test_every_source_is_documented():
+    """The Docs tab is built from these fields: a source added without them fails here instead of showing an empty card."""
+    sources = loader.load_config(pathlib.Path(__file__).parent.parent / "strategies.toml")
+    assert sources
+    for src in sources:
+        for key in ("root", "repo", "title", "what", "trigger", "inputs", "runs"):
+            assert src.get(key), f"{src['name']}: no {key}"
+        assert src["repo"].startswith("https://github.com/") and isinstance(src["trigger"], list)
+
+
+def test_docs_tab_shows_what_a_source_says_about_itself(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    _write_source(tmp_path / "a", {"alpha": [1.0] * 5})
+    cfg = tmp_path / "strategies.toml"
+    cfg.write_text('[[source]]\nname = "a"\nroot = "a"\nrepo = "https://github.com/someone/a"\ntitle = "Alpha rule"\n'
+                   'what = "Buys when it rains."\ntrigger = ["Buy at noon.", "Sell at dusk."]\ninputs = "Rain gauge."\nruns = "Every hour."\n')
+    monkeypatch.setenv("PORTFOLIO_CONFIG", str(cfg))
+    at = AppTest.from_file(str(pathlib.Path(__file__).resolve().parents[1] / "app.py"), default_timeout=30).run()
+    assert not at.exception
+    text = " ".join(m.value for m in at.markdown)
+    for piece in ("Buys when it rains.", "- Buy at noon.", "**Input data:** Rain gauge.", "**Runs:** Every hour.", "ALPHA (portfolio)", "[someone/a](https://github.com/someone/a)"):
+        assert piece in text, piece
+    assert "Alpha rule" in [h.value for h in at.subheader]

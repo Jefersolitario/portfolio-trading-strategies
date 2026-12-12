@@ -46,7 +46,17 @@ a role, or with `"role": "portfolio"`, is a portfolio strategy.
 [[source]]
 name = "gb-pair-trading"
 root = "gs://my-bucket/gb-pair-trading"      # or an https URL, or a local folder
+# What the Docs tab shows for this repository. Keep each field to a line or two.
+repo = "https://github.com/you/gb-pair-trading"
+title = "GB pair trading"
+what = "One sentence on what the strategy does."
+trigger = ["When it buys.", "When it sells."]
+inputs = "The data it reads."
+runs = "How often the job runs."
 ```
+
+The **Docs** tab shows one card per source from these fields, with the strategies of that source that are on the
+dashboard and a link to the repository. A test fails if a source in `strategies.toml` lacks one of them.
 
 Strategy ids must be unique across sources.
 
