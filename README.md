@@ -13,8 +13,8 @@ Each tab has:
 - **Date range** with quick ranges, set per tab.
 - **Headline:** PnL, Sharpe, Sortino and max drawdown of the portfolio strategies combined, for the range.
   Sharpe and Sortino appear once the range covers 30 days; before that they would be noise.
-- **Chart:** cumulative PnL stacked by strategy, re-based to zero at the start of the range, with the
-  portfolio total as a line and monitored strategies as dashed lines.
+- **Charts:** the portfolio's cumulative PnL as one stacked area per strategy, re-based to zero at the start of the
+  range, with the portfolio total as a black line; below it, the monitored strategies as lines in a chart of their own.
 - **Table:** the same statistics per strategy; in the paper and live tabs also money at risk and data freshness.
 
 The sidebar chooses the portfolio strategies and the monitored strategies for all tabs.
@@ -32,7 +32,7 @@ sources need no secrets.
 ## Portfolio and monitoring
 
 A strategy's manifest can carry `"role": "monitor"`. A monitored strategy is published and paper traded like any
-other, and the dashboard shows it for comparison: a dashed line on the chart, its own row in the tables and its own
+other, and the dashboard shows it for comparison: a line in the monitoring chart, its own row in the tables and its own
 selector in the sidebar. It is never added to the portfolio figures at the top or to the total line. A manifest without
 a role, or with `"role": "portfolio"`, is a portfolio strategy.
 

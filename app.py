@@ -125,14 +125,20 @@ def record_view(mode: str, label: str) -> None:
     if not enough and selected:
         st.caption(f"Sharpe and Sortino appear once the portfolio has {MIN_DAYS_FOR_RATIOS} days in the range; it has {len(total)}.")
 
-    # ---- chart
-    st.subheader("Cumulative PnL")
-    long = metrics.cumulative_long(wide.select("date", *selected), names) if selected else None
-    long_watch = metrics.cumulative_long(wide.select("date", *watched), names) if watched else None
-    st.altair_chart(charts.stacked_cumulative(long, colours, currencies[0], monitors=long_watch), width="stretch", key=f"chart_{mode}")
-    st.caption("Areas are stacked by portfolio strategy and start at zero on the first day of the range. The black line is the portfolio total. "
-               "A strategy with a loss is drawn below zero."
-               + (" Dashed lines are monitored strategies: shown for comparison, not part of the total." if watched else ""))
+    # ---- charts: the portfolio alone as stacked areas with its total, then the monitored strategies in a chart of their own
+    if selected:
+        st.subheader("Portfolio: cumulative PnL")
+        long = metrics.cumulative_long(wide.select("date", *selected), names)
+        st.markdown(charts.legend_html(charts.fold_other(long, colours)[1], total=True), unsafe_allow_html=True)
+        st.altair_chart(charts.stacked_cumulative(long, colours, currencies[0]), width="stretch", key=f"chart_{mode}")
+        st.caption("One area per portfolio strategy, stacked, starting at zero on the first day of the range. The black line is the "
+                   "portfolio total. A strategy with a loss is drawn below zero.")
+    if watched:
+        st.subheader("Monitoring only: cumulative PnL")
+        long_watch = metrics.cumulative_long(wide.select("date", *watched), names)
+        st.markdown(charts.legend_html(charts.monitor_colours(long_watch, colours)), unsafe_allow_html=True)
+        st.altair_chart(charts.monitor_lines(long_watch, colours, currencies[0]), width="stretch", key=f"chart_monitor_{mode}")
+        st.caption("Shown for comparison, each on its own line. Not part of the portfolio total.")
 
     # ---- per strategy
     st.subheader("By strategy")
@@ -251,7 +257,7 @@ with st.sidebar:
     watched = []
     if monitor_ids:
         watched = st.multiselect("Monitoring only", options=monitor_ids, default=monitor_ids, format_func=lambda s: names[s],
-                                 help="Shown for comparison as dashed lines. Never included in the portfolio figures.")
+                                 help="Shown for comparison in a chart of their own. Never included in the portfolio figures.")
     if st.button("Reload data", width="stretch"):
         load.clear()
         st.rerun()
