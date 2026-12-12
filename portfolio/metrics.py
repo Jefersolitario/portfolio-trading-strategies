@@ -4,6 +4,7 @@
 - Sharpe       mean / standard deviation of daily PnL, times sqrt(days per year); risk-free rate zero
 - Sortino      mean / downside deviation (root mean square of the losing days), times sqrt(days per year)
 - Max drawdown largest peak-to-trough fall of cumulative PnL in the period, in currency; the curve starts at zero
+- Fall from a peak, as a share: the same fall measured on capital + cumulative PnL, divided by the account at its peak
 """
 from __future__ import annotations
 
@@ -27,6 +28,13 @@ def stats(daily_pnl, days_per_year: int = 365) -> dict[str, float | None]:
         "max_dd": float((np.maximum.accumulate(cum) - cum).max()),
         "days": int(len(d)),
     }
+
+
+def drawdown_share(daily_pnl, capital: float) -> float:
+    """Largest fall from a peak of the account (capital plus cumulative PnL), as a share of the account at that peak."""
+    account = capital + np.concatenate([[0.0], np.cumsum(np.asarray(daily_pnl, dtype=float))])
+    peak = np.maximum.accumulate(account)
+    return float(((peak - account) / peak).max())
 
 
 def sharpe_per_dollar(daily_pnl, capital, days_per_year: int = 365) -> float | None:

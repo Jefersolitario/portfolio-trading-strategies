@@ -290,3 +290,38 @@ def test_docs_tab_shows_what_a_source_says_about_itself(tmp_path, monkeypatch):
     for piece in ("Buys when it rains.", "- Buy at noon.", "**Input data:** Rain gauge.", "**Runs:** Every hour.", "ALPHA (portfolio)", "[someone/a](https://github.com/someone/a)"):
         assert piece in text, piece
     assert "Alpha rule" in [h.value for h in at.subheader]
+
+
+def test_portfolio_settings_come_from_the_config(tmp_path):
+    cfg = tmp_path / "strategies.toml"
+    cfg.write_text('[portfolio]\ninitial_capital = 10000\nmax_drawdown = 0.30\n\n[[source]]\nname = "a"\nroot = "a"\n')
+    assert loader.load_portfolio(cfg) == {"initial_capital": 10000.0, "max_drawdown": 0.30}
+    assert [s["name"] for s in loader.load_config(cfg)] == ["a"]                 # the sources are read as before
+    cfg.write_text('[[source]]\nname = "a"\nroot = "a"\n')
+    assert loader.load_portfolio(cfg) is None                                     # no table: the dashboard shows no capital figures
+    cfg.write_text('[portfolio]\ninitial_capital = 10000\nmax_drawdown = 30\n')    # 30 instead of 0.30
+    with pytest.raises(ValueError):
+        loader.load_portfolio(cfg)
+
+
+def test_fall_from_a_peak_is_a_share_of_the_account_at_that_peak():
+    # 10,000 -> 11,000 (peak) -> 7,700 -> 9,000: the fall is 3,300 of 11,000
+    assert metrics.drawdown_share([1000.0, -3300.0, 1300.0], 10_000.0) == pytest.approx(0.30)
+    assert metrics.drawdown_share([], 10_000.0) == 0.0
+    assert metrics.drawdown_share([-2500.0], 10_000.0) == pytest.approx(0.25)     # the start counts as a peak
+
+
+def test_paper_tab_shows_the_record_against_capital_and_the_allowed_fall(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    _write_source(tmp_path / "a", {"alpha": [100.0, -900.0, 200.0, -2700.0, 300.0]})
+    cfg = tmp_path / "strategies.toml"
+    cfg.write_text('[portfolio]\ninitial_capital = 10000\nmax_drawdown = 0.30\n\n[[source]]\nname = "a"\nroot = "a"\n')
+    monkeypatch.setenv("PORTFOLIO_CONFIG", str(cfg))
+    at = AppTest.from_file(str(pathlib.Path(__file__).resolve().parents[1] / "app.py"), default_timeout=30).run()
+    assert not at.exception
+    shown = {m.label: m.value for m in at.tabs[0].metric}
+    assert shown["Capital"] == "$10,000" and shown["Return on capital"] == "-30.0%"
+    assert shown["Largest fall from a peak"] == "-33.7%" and shown["Largest fall allowed"] == "-30.0%"   # 3,400 of 10,100
+    assert any("beyond the 30% allowed" in e.value for e in at.error)
+    at.sidebar.number_input[1].set_value(40.0).run()                              # what-if in the sidebar: allow 40%
+    assert not at.error and any("of the allowed fall has been used" in c.value for c in at.caption)

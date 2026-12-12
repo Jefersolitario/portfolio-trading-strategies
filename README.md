@@ -15,6 +15,10 @@ Each tab has:
   Sharpe and Sortino appear once the range covers 30 days; before that they would be noise.
 - **Charts:** the portfolio's cumulative PnL as one stacked area per strategy, re-based to zero at the start of the
   range, with the portfolio total as a black line; below it, the monitored strategies as lines in a chart of their own.
+- **Against your capital** (paper and live tabs): the capital the portfolio is sized for, the return on it, the largest
+  fall from a peak as a share of the account, and the largest fall you allow, with a warning when the record is
+  beyond it. Both numbers are settings: `initial_capital` and `max_drawdown` in the `[portfolio]` table of
+  `strategies.toml` give the defaults, and the sidebar can override them for a what-if.
 - **Table:** the same statistics per strategy; in the paper and live tabs also money at risk and data freshness.
 
 The sidebar chooses the portfolio strategies and the monitored strategies for all tabs.

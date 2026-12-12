@@ -46,6 +46,10 @@ def money(x: float | None) -> str:
     return f"-${abs(x):,.0f}" if x < 0 else f"${x:,.0f}"
 
 
+def share(x: float) -> str:
+    return f"{x:+.1%}".replace("+0.0%", "0.0%").replace("-0.0%", "0.0%")
+
+
 def ratio(x: float | None) -> str:
     return "–" if x is None else f"{x:.2f}"
 
@@ -124,6 +128,18 @@ def record_view(mode: str, label: str) -> None:
     c4.metric("Max drawdown", money(-s["max_dd"]), help="Largest peak-to-trough fall of cumulative PnL in the period.")
     if not enough and selected:
         st.caption(f"Sharpe and Sortino appear once the portfolio has {MIN_DAYS_FOR_RATIOS} days in the range; it has {len(total)}.")
+    if settings and selected and mode != "backtest":       # the record against the capital and the fall the owner set
+        capital, allowed = settings["initial_capital"], settings["max_drawdown"]
+        fall = metrics.drawdown_share(total, capital)
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Capital", money(capital), help="Initial capital: set in strategies.toml, or in the sidebar for a what-if.")
+        k2.metric("Return on capital", share(s["pnl"] / capital))
+        k3.metric("Largest fall from a peak", share(-fall), help="Fall of capital plus cumulative PnL from its highest point in the range.")
+        k4.metric("Largest fall allowed", share(-allowed), help="Set in strategies.toml, or in the sidebar for a what-if.")
+        if fall > allowed:
+            st.error(f"The portfolio fell {fall:.0%} from its peak, beyond the {allowed:.0%} allowed on a capital of {money(capital)}.")
+        else:
+            st.caption(f"{fall / allowed:.0%} of the allowed fall has been used.")
 
     # ---- charts: the portfolio alone as stacked areas with its total, then the monitored strategies in a chart of their own
     if selected:
@@ -261,6 +277,16 @@ with st.sidebar:
     if st.button("Reload data", width="stretch"):
         load.clear()
         st.rerun()
+    settings = loader.load_portfolio(CONFIG)
+    if settings:
+        st.header("Portfolio settings")
+        settings = {
+            "initial_capital": st.number_input("Initial capital", min_value=100.0, value=settings["initial_capital"], step=1000.0, format="%.0f",
+                                               help="The money the portfolio is sized for. The default comes from strategies.toml."),
+            "max_drawdown": st.number_input("Largest fall allowed (%)", min_value=1.0, max_value=95.0, value=settings["max_drawdown"] * 100,
+                                            step=5.0, format="%.0f", help="Largest fall from a peak accepted on the whole portfolio. "
+                                            "The default comes from strategies.toml.") / 100,
+        }
 
 # Paper trading first: it is the record. A live tab appears once any strategy publishes live days. Then Backtest, then Docs.
 records = [(label, m) for label, m in RECORDS.items() if m == "paper" or (daily["mode"] == m).any()]

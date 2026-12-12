@@ -1,3 +1,10 @@
+# Portfolio settings: the money the portfolio is sized for, and the largest fall from a peak accepted on it.
+# The dashboard shows the paper and live record against them, and its sidebar can override both for a what-if.
+# Change the two numbers here to change the defaults. Risk caps are meant to be derived from these two numbers.
+[portfolio]
+initial_capital = 10000      # in the portfolio's currency (USD)
+max_drawdown = 0.30          # largest fall from a peak, as a share of the capital at that peak
+
 # One [[source]] per strategy repository. `root` is where that repository publishes the results contract:
 # an https URL, a gs:// prefix (needs gcsfs and a [gcp_service_account] secret) or a local folder.
 # Adding a strategy to the dashboard = adding a source here. Strategy ids must be unique across sources.
